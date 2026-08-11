@@ -1,0 +1,4 @@
+- [ ] Remove hardcoded API key from `pesaguard_ai_service.dart`
+- [ ] Implement `String.fromEnvironment` for dynamic key loading
+- [ ] Add security patterns to `.gitignore`
+- [ ] Verify static analysis
