@@ -82,7 +82,7 @@ class DashboardBalanceCard extends StatelessWidget {
         color: Theme.of(context).brightness==Brightness.dark ? const Color(0xFF111E35) :  Colors.white,
         borderRadius: BorderRadius.circular(16),
         boxShadow: Theme.of(context).brightness == Brightness.light
-            ? [BoxShadow(color: Colors.black.withOpacity(0.04), blurRadius: 10, offset: const Offset(0, 4))]
+            ? [BoxShadow(color: Colors.black.withValues(alpha: 0.04), blurRadius: 10, offset: const Offset(0, 4))]
             : null,
     ),
       child: Row(

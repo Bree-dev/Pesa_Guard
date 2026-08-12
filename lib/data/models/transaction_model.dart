@@ -5,6 +5,7 @@ class TransactionModel {
   final double amount;
   final String accountType; // 'M-Pesa' or 'Bank'
   final bool isDeposit;
+  final double? realExtractedBalance; // 👈 NEW: Stores the actual balance reported in the SMS
 
   TransactionModel({
     required this.id,
@@ -13,6 +14,7 @@ class TransactionModel {
     required this.amount,
     required this.accountType,
     required this.isDeposit,
+    this.realExtractedBalance,
   });
 
   // Convert a data row to a standard map format for storage
@@ -24,6 +26,7 @@ class TransactionModel {
       'amount': amount,
       'accountType': accountType,
       'isDeposit': isDeposit,
+      'realExtractedBalance': realExtractedBalance,
     };
   }
 
@@ -36,6 +39,9 @@ class TransactionModel {
       amount: (map['amount'] as num).toDouble(),
       accountType: map['accountType'] as String,
       isDeposit: map['isDeposit'] as bool,
+      realExtractedBalance: map['realExtractedBalance'] != null 
+          ? (map['realExtractedBalance'] as num).toDouble() 
+          : null,
     );
   }
 }

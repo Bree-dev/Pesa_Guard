@@ -50,7 +50,7 @@ class AnalyticsScreen extends StatelessWidget {
                       color: cardBackground, //  Changes seamlessly from dark sapphire to pure white
                       borderRadius: BorderRadius.circular(16),
                       boxShadow: !isDark
-                          ? [BoxShadow(color: Colors.black.withOpacity(0.04), blurRadius: 10, offset: const Offset(0, 4))]
+                          ? [BoxShadow(color: Colors.black.withValues(alpha: 0.04), blurRadius: 10, offset: const Offset(0, 4))]
                           : null,
                     ),
                     child: Column(

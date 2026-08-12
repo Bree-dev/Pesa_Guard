@@ -23,6 +23,7 @@ void main() async {
   for (var tx in historicalTxList) {
     financialProvider.addAutomatedTransaction(tx);
   }
+  financialProvider.loadPersistedProfileName();
 
   // 3. Kickstart the background notification listener channel engine
   final receiver = SystemReceiver(financialProvider);
@@ -51,10 +52,10 @@ class PesaGuardApp extends StatelessWidget {
           title: 'Pesa Guard',
           debugShowCheckedModeBanner: false,
 
-          // 🌗 Dynamic Theme Engine Configuration
+          // Dynamic Theme Engine Configuration
           themeMode: provider.isDarkMode ? ThemeMode.dark : ThemeMode.light,
 
-          // ☀️ Crisp Light Mode Profile Definition
+          //  Crisp Light Mode Profile Definition
           theme: ThemeData(
             useMaterial3: true,
             brightness: Brightness.light,
@@ -66,7 +67,7 @@ class PesaGuardApp extends StatelessWidget {
             ),
           ),
 
-          // 🌑 Premium Sapphire Dark Mode Profile Definition
+          // Premium Sapphire Dark Mode Profile Definition
           darkTheme: ThemeData(
             useMaterial3: true,
             brightness: Brightness.dark,

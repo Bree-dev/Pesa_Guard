@@ -19,4 +19,30 @@ class PesaguardAiService {
       '''),
     );
   }
+
+  /// 👈 NEW: Fetches highly personalized investment cards in a strict JSON format
+  static Future<String?> getStructuredInvestmentAdvice({
+    required double userBalance,
+    required List<String> recentTransactions,
+  }) async {
+    final model = GenerativeModel(
+      model: 'gemini-3.6-flash',
+      apiKey: _apiKey,
+      generationConfig: GenerationConfig(responseMimeType: 'application/json'),
+      systemInstruction: Content.system('''
+        You are a Kenyan investment bot. Analyze the user's balance and transaction history.
+        Return exactly 2 personalized investment recommendations for the Kenyan market.
+        
+        Output MUST be a JSON array of objects with these exact keys:
+        - "title": Name of the fund or vehicle (e.g., "Zimele MMF", "Equity Money Market")
+        - "whyText": One short sentence on why this fits their current balance of KSh $userBalance.
+        - "actionText": One specific action (e.g., "Transfer KSh 5,000 to X").
+        - "expectedYield": The current annual percentage (e.g., "14.5%").
+      '''),
+    );
+
+    final prompt = "User Balance: KSh $userBalance. Recent Activity: ${recentTransactions.take(5).join(', ')}";
+    final response = await model.generateContent([Content.text(prompt)]);
+    return response.text;
+  }
 }

@@ -1,4 +1,5 @@
-- [ ] Remove hardcoded API key from `pesaguard_ai_service.dart`
-- [ ] Implement `String.fromEnvironment` for dynamic key loading
-- [ ] Add security patterns to `.gitignore`
-- [ ] Verify static analysis
+- [x] Update `TransactionModel` to support `realExtractedBalance`
+- [x] Enhance `MpesaParser` to extract current balance
+- [x] Clean up redundant variables and methods in `FinancialProvider`
+- [x] Fix logic in `addAutomatedTransaction` to use extracted balance
+- [x] Verify fix with static analysis

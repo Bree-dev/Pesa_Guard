@@ -96,7 +96,7 @@ class _AiInsightsScreenState extends State<AiInsightsScreen> {
                               bottomRight: msg.isUser ? const Radius.circular(0) : const Radius.circular(12),
                             ),
                             boxShadow: !isDark && !msg.isUser
-                                ? [BoxShadow(color: Colors.black.withOpacity(0.04), blurRadius: 6, offset: const Offset(0, 2))]
+                                ? [BoxShadow(color: Colors.black.withValues(alpha: 0.04), blurRadius: 6, offset: const Offset(0, 2))]
                                 : null,
                           ),
                           child: Text(
