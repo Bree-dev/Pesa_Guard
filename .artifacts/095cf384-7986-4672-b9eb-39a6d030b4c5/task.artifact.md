@@ -1,5 +1,3 @@
-- [x] Update `TransactionModel` to support `realExtractedBalance`
-- [x] Enhance `MpesaParser` to extract current balance
-- [x] Clean up redundant variables and methods in `FinancialProvider`
-- [x] Fix logic in `addAutomatedTransaction` to use extracted balance
-- [x] Verify fix with static analysis
+- [ ] Fix alignment enum in `analytics_screen.dart`
+- [ ] Fix `SizedBox` parameter error in `pin_lock_screen.dart`
+- [ ] Verify fix with static analysis

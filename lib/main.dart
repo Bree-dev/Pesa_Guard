@@ -1,39 +1,56 @@
+import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
-import 'presentation/state/financial_provider.dart';
-import 'presentation/screens/home_screen.dart';
-import 'data/local/database_service.dart';
-import 'core/utils/system_receiver.dart';
+
 import 'core/utils/notification_manager.dart';
+import 'core/utils/system_receiver.dart';
+import 'data/local/database_service.dart';
+import 'presentation/screens/home_screen.dart';
+import 'presentation/state/financial_provider.dart';
 
 void main() async {
+  // 1. Ensure Flutter binding is ready before calling platform channels
   WidgetsFlutterBinding.ensureInitialized();
 
-  // 1. Initialize Hive Local Storage File Vault
+  // Global uncaught error handling
+  FlutterError.onError = (details) {
+    FlutterError.presentError(details);
+    debugPrint('GLOBAL FLUTTER ERROR: ${details.exception}');
+  };
+
+  PlatformDispatcher.instance.onError = (error, stack) {
+    debugPrint('UNCAUGHT ASYNC ERROR: $error');
+    return true;
+  };
+
+  // 2. Instantiate core services
   final dbService = DatabaseService();
-  await dbService.init();
-
-  //  INITIALIZE THE NOTIFICATIONS PLUGIN ENGINES AND PERMISSIONS HANDLES
-  await NotificationManager.init();
-
-
-  // 2. Load old saved history items from database directly into our state engine
   final financialProvider = FinancialProvider();
-  final historicalTxList = dbService.getAllTransactions();
-  for (var tx in historicalTxList) {
-    financialProvider.addAutomatedTransaction(tx);
+
+  // 3. Attempt async startup sequence gracefully
+  try {
+    await dbService.init();
+    await NotificationManager.init();
+    await financialProvider.initializeProvider();
+
+    // Start background native SMS/M-Pesa system listener
+    final receiver = SystemReceiver(financialProvider, dbService);
+    receiver.startListening();
+  } catch (e, stackTrace) {
+    debugPrint('CRITICAL STARTUP ERROR: $e');
+    debugPrint(stackTrace.toString());
   }
-  financialProvider.loadPersistedProfileName();
 
-  // 3. Kickstart the background notification listener channel engine
-  final receiver = SystemReceiver(financialProvider);
-  receiver.startListening();
-
+  // 4. Launch app with providers mounted
   runApp(
     MultiProvider(
       providers: [
-        ChangeNotifierProvider.value(value: financialProvider),
-        Provider<DatabaseService>.value(value: dbService),
+        ChangeNotifierProvider<FinancialProvider>.value(
+          value: financialProvider,
+        ),
+        Provider<DatabaseService>.value(
+          value: dbService,
+        ),
       ],
       child: const PesaGuardApp(),
     ),
@@ -45,37 +62,44 @@ class PesaGuardApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // Listen to our financial provider to catch theme switches reactively
     return Consumer<FinancialProvider>(
       builder: (context, provider, child) {
         return MaterialApp(
           title: 'Pesa Guard',
           debugShowCheckedModeBanner: false,
-
-          // Dynamic Theme Engine Configuration
           themeMode: provider.isDarkMode ? ThemeMode.dark : ThemeMode.light,
 
-          //  Crisp Light Mode Profile Definition
+          // Light Theme Configuration
           theme: ThemeData(
             useMaterial3: true,
             brightness: Brightness.light,
-            scaffoldBackgroundColor: const Color(0xFFF8FAFC), // Clean off-white slate background
+            scaffoldBackgroundColor: const Color(0xFFF8FAFC),
             colorScheme: const ColorScheme.light(
               primary: Color(0xFF1E75FF),
-              surface: Colors.white, // Cards background
-              onSurface: Color(0xFF0F172A), // Dark text for light mode
+              surface: Colors.white,
+              onSurface: Color(0xFF0F172A),
+            ),
+            appBarTheme: const AppBarTheme(
+              backgroundColor: Colors.transparent,
+              elevation: 0,
+              scrolledUnderElevation: 0,
             ),
           ),
 
-          // Premium Sapphire Dark Mode Profile Definition
+          // Dark Theme Configuration
           darkTheme: ThemeData(
             useMaterial3: true,
             brightness: Brightness.dark,
-            scaffoldBackgroundColor: const Color(0xFF070E1B), // Sapphire background
+            scaffoldBackgroundColor: const Color(0xFF070E1B),
             colorScheme: const ColorScheme.dark(
               primary: Color(0xFF1E75FF),
-              surface: Color(0xFF111E35), // Card background
-              onSurface: Colors.white, // Light text for dark mode
+              surface: Color(0xFF111E35),
+              onSurface: Colors.white,
+            ),
+            appBarTheme: const AppBarTheme(
+              backgroundColor: Colors.transparent,
+              elevation: 0,
+              scrolledUnderElevation: 0,
             ),
           ),
 
@@ -85,4 +109,3 @@ class PesaGuardApp extends StatelessWidget {
     );
   }
 }
-

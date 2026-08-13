@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 import '../../core/constants/app_colors.dart';
 import '../state/financial_provider.dart';
@@ -6,42 +7,65 @@ import '../state/financial_provider.dart';
 class DashboardBalanceCard extends StatelessWidget {
   const DashboardBalanceCard({super.key});
 
+  // Helper for clean currency formatting (e.g. KSh 12,345.67)
+  String _formatCurrency(double amount) {
+    final formatter = NumberFormat.currency(
+      symbol: 'KSh ',
+      decimalDigits: 2,
+    );
+    return formatter.format(amount);
+  }
+
   @override
   Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final surfaceColor = isDark ? const Color(0xFF111E35) : Colors.white;
+    final textColor = isDark ? Colors.white : const Color(0xFF0F172A);
+
     return Consumer<FinancialProvider>(
       builder: (context, provider, child) {
         return Container(
           padding: const EdgeInsets.all(20.0),
           decoration: BoxDecoration(
-            color: Theme.of(context).brightness == Brightness.dark ? const Color(0xFF111E35) : Colors.white,
+            color: surfaceColor,
             borderRadius: BorderRadius.circular(16),
+            boxShadow: !isDark
+                ? [
+              BoxShadow(
+                color: Colors.black.withOpacity(0.03),
+                blurRadius: 10,
+                offset: const Offset(0, 4),
+              )
+            ]
+                : null,
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-               Text(
+              Text(
                 'TOTAL AVAILABLE BALANCE:',
                 style: TextStyle(
-                  color: Theme.of(context).brightness == Brightness.dark ? Colors.white : const Color(0xFF0F172A),
-                  fontSize: 12,
+                  color: textColor.withOpacity(0.8),
+                  fontSize: 11,
                   fontWeight: FontWeight.w600,
                   letterSpacing: 0.5,
                 ),
               ),
               const SizedBox(height: 4),
               Text(
-                'KSh ${provider.totalBalance.toStringAsFixed(2).replaceAllMapped(RegExp(r'(\d{1,3})(?=(\d{3})+(?!\d))'), (Match m) => '${m[1]},')}',
-                style:  TextStyle(
-                  color: Theme.of(context).brightness == Brightness.dark ? Colors.white : Color(0xFF0F172A),
-                  fontSize: 20,
+                _formatCurrency(provider.totalBalance),
+                style: TextStyle(
+                  color: textColor,
+                  fontSize: 22,
                   fontWeight: FontWeight.bold,
                 ),
               ),
-               Text(
+              const SizedBox(height: 2),
+              Text(
                 'Aggregated Funds',
                 style: TextStyle(
-                    color: Theme.of(context).brightness == Brightness.dark ? Colors.white : const Color(0xFF0F172A),
-                    fontSize: 14
+                  color: textColor.withOpacity(0.6),
+                  fontSize: 12,
                 ),
               ),
               const SizedBox(height: 20),
@@ -53,6 +77,8 @@ class DashboardBalanceCard extends StatelessWidget {
                       icon: Icons.phone_android,
                       label: 'M-Pesa',
                       balance: provider.mpesaBalance,
+                      isDark: isDark,
+                      textColor: textColor,
                     ),
                   ),
                   const SizedBox(width: 12),
@@ -62,6 +88,8 @@ class DashboardBalanceCard extends StatelessWidget {
                       icon: Icons.account_balance,
                       label: 'Bank Account',
                       balance: provider.bankBalance,
+                      isDark: isDark,
+                      textColor: textColor,
                     ),
                   ),
                 ],
@@ -73,38 +101,48 @@ class DashboardBalanceCard extends StatelessWidget {
     );
   }
 
-  Widget _buildAccountTile({required BuildContext context, required IconData icon, required String label, required double balance}) {
-    bool isMpesa = label == 'M-Pesa';
+  Widget _buildAccountTile({
+    required BuildContext context,
+    required IconData icon,
+    required String label,
+    required double balance,
+    required bool isDark,
+    required Color textColor,
+  }) {
+    final bool isMpesa = label == 'M-Pesa';
 
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 14),
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 12),
       decoration: BoxDecoration(
-        color: Theme.of(context).brightness==Brightness.dark ? const Color(0xFF111E35) :  Colors.white,
-        borderRadius: BorderRadius.circular(16),
-        boxShadow: Theme.of(context).brightness == Brightness.light
-            ? [BoxShadow(color: Colors.black.withValues(alpha: 0.04), blurRadius: 10, offset: const Offset(0, 4))]
-            : null,
-    ),
+        color: isDark ? const Color(0xFF0A1424) : const Color(0xFFF8FAFC),
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(
+          color: isDark ? Colors.white10 : Colors.black.withOpacity(0.05),
+        ),
+      ),
       child: Row(
         children: [
           Icon(icon, color: AppColors.progressFill, size: 18),
-          const SizedBox(width: 6),
+          const SizedBox(width: 8),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Row(
                   children: [
-                    Text(
-                      label,
-                      style:  TextStyle(
-                          color:  Theme.of(context).brightness == Brightness.dark ? Colors.white : const Color(0xFF0F172A),
-                          fontSize: 14,
-                          fontWeight: FontWeight.w500),
+                    Flexible(
+                      child: Text(
+                        label,
+                        style: TextStyle(
+                          color: textColor,
+                          fontSize: 13,
+                          fontWeight: FontWeight.w500,
+                        ),
+                        overflow: TextOverflow.ellipsis,
+                      ),
                     ),
                     if (isMpesa) ...[
                       const SizedBox(width: 4),
-                      // Small green/red indicator dot representing the brand asset circle from the preview
                       Container(
                         width: 14,
                         height: 14,
@@ -113,7 +151,14 @@ class DashboardBalanceCard extends StatelessWidget {
                           shape: BoxShape.circle,
                         ),
                         child: const Center(
-                          child: Text('m', style: TextStyle(color: Colors.white, fontSize: 8, fontWeight: FontWeight.bold)),
+                          child: Text(
+                            'm',
+                            style: TextStyle(
+                              color: Colors.white,
+                              fontSize: 8,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
                         ),
                       ),
                     ],
@@ -121,11 +166,12 @@ class DashboardBalanceCard extends StatelessWidget {
                 ),
                 const SizedBox(height: 2),
                 Text(
-                  'KSh ${balance.toStringAsFixed(2)}',
-                  style:  TextStyle(
-                      color: Theme.of(context).brightness == Brightness.dark ? Colors.white : const Color(0xFF0F172A),
-                      fontSize: 14,
-                      fontWeight: FontWeight.bold),
+                  _formatCurrency(balance),
+                  style: TextStyle(
+                    color: textColor,
+                    fontSize: 13,
+                    fontWeight: FontWeight.bold,
+                  ),
                   overflow: TextOverflow.ellipsis,
                 ),
               ],
@@ -135,5 +181,4 @@ class DashboardBalanceCard extends StatelessWidget {
       ),
     );
   }
-
 }

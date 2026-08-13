@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 import '../../core/constants/app_colors.dart';
 import '../state/financial_provider.dart';
@@ -6,78 +7,117 @@ import '../state/financial_provider.dart';
 class SpendingLimitBar extends StatelessWidget {
   const SpendingLimitBar({super.key});
 
+  String _formatCurrency(double amount) {
+    return NumberFormat.currency(
+      symbol: 'KSh ',
+      decimalDigits: 0,
+    ).format(amount);
+  }
+
+  // Helper to change color dynamically based on spending threshold
+  Color _getProgressColor(double progress) {
+    if (progress >= 1.0) {
+      return Colors.redAccent;
+    } else if (progress >= 0.85) {
+      return Colors.orangeAccent;
+    }
+    return const Color(0xFF1E75FF); // Primary blue
+  }
+
   @override
   Widget build(BuildContext context) {
-    // 🌗 Detect if the app is currently running in Dark or Light mode
     final bool isDark = Theme.of(context).brightness == Brightness.dark;
 
-    // Dynamic adaptive layout colors
-    final Color cardBackground = isDark ? const Color(0xFF111E35) : Colors.white;
-    final Color progressTrackBg = isDark ? const Color(0xFF0A1424) : const Color(0xFFEDF2F7);
-    final Color textSecondaryColor = isDark ? AppColors.textSecondary : const Color(0xFF64748B);
+    final Color cardBackground =
+    isDark ? const Color(0xFF111E35) : Colors.white;
+    final Color progressTrackBg =
+    isDark ? const Color(0xFF0A1424) : const Color(0xFFEDF2F7);
+    final Color textPrimaryColor =
+    isDark ? Colors.white : const Color(0xFF0F172A);
+    final Color textSecondaryColor =
+    isDark ? AppColors.textSecondary : const Color(0xFF64748B);
 
     return Consumer<FinancialProvider>(
       builder: (context, provider, child) {
-        double progress = provider.spendingProgressPercentage;
-        int displayPercent = (progress * 100).toInt();
+        final double rawProgress = provider.spendingProgressPercentage;
+        final double clampedProgress = rawProgress.clamp(0.0, 1.0);
+        final int displayPercent = (clampedProgress * 100).toInt();
+        final Color activeColor = _getProgressColor(clampedProgress);
 
         return Container(
           padding: const EdgeInsets.all(18.0),
           decoration: BoxDecoration(
-            color: cardBackground, // 👈 FIXED: Changes seamlessly from dark to pure white
+            color: cardBackground,
             borderRadius: BorderRadius.circular(16),
             boxShadow: !isDark
-                ? [BoxShadow(color: Colors.black.withValues(alpha: 0.04), blurRadius: 10, offset: const Offset(0, 4))]
+                ? [
+              BoxShadow(
+                color: Colors.black.withOpacity(0.04),
+                blurRadius: 10,
+                offset: const Offset(0, 4),
+              )
+            ]
                 : null,
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(
-                "TODAY'S SPENDING LIMIT PROGRESS",
-                style: TextStyle(
-                  color: textSecondaryColor, // 👈 FIXED: Turns dark slate grey for high contrast readability
-                  fontSize: 11,
-                  fontWeight: FontWeight.bold,
-                  letterSpacing: 0.5,
-                ),
+              // Header Row: Label + Percentage Readout
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Text(
+                    "TODAY'S SPENDING LIMIT",
+                    style: TextStyle(
+                      color: textSecondaryColor,
+                      fontSize: 11,
+                      fontWeight: FontWeight.bold,
+                      letterSpacing: 0.5,
+                    ),
+                  ),
+                  Container(
+                    padding:
+                    const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                    decoration: BoxDecoration(
+                      color: activeColor.withOpacity(0.15),
+                      borderRadius: BorderRadius.circular(6),
+                    ),
+                    child: Text(
+                      "$displayPercent%",
+                      style: TextStyle(
+                        color: activeColor,
+                        fontSize: 11,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                  ),
+                ],
               ),
               const SizedBox(height: 12),
+
+              // Animated Progress Bar Track
               Container(
-                height: 20,
+                height: 14,
                 width: double.infinity,
                 decoration: BoxDecoration(
-                  color: progressTrackBg, // 👈 FIXED: Changes track background from midnight blue to soft slate gray
-                  borderRadius: BorderRadius.circular(10),
+                  color: progressTrackBg,
+                  borderRadius: BorderRadius.circular(7),
                 ),
                 child: LayoutBuilder(
                   builder: (context, constraints) {
-                    double maxWidth = constraints.maxWidth;
-                    double filledWidth = maxWidth * progress;
+                    final double maxWidth = constraints.maxWidth;
+                    final double filledWidth = maxWidth * clampedProgress;
 
                     return Stack(
                       children: [
-                        Container(
-                          width: filledWidth > maxWidth ? maxWidth : (filledWidth < 0 ? 0 : filledWidth),
-                          height: 20,
+                        AnimatedContainer(
+                          duration: const Duration(milliseconds: 500),
+                          curve: Curves.easeOutCubic,
+                          width: filledWidth,
+                          height: 14,
                           decoration: BoxDecoration(
-                            color: const Color(0xFF1E75FF), // Beautiful deep blue progress filler remains vivid
-                            borderRadius: BorderRadius.circular(10),
-                          ),
-                        ),
-                        Align(
-                          alignment: Alignment.centerRight,
-                          child: Padding(
-                            padding: const EdgeInsets.only(right: 12.0),
-                            child: Text(
-                              "$displayPercent%",
-                              style: TextStyle(
-                                // 👈 FIXED: Percentage text automatically switches to white over blue track or grey over track
-                                color: progress > 0.8 || isDark ? Colors.white : const Color(0xFF64748B),
-                                fontSize: 11,
-                                fontWeight: FontWeight.bold,
-                              ),
-                            ),
+                            color: activeColor,
+                            borderRadius: BorderRadius.circular(7),
                           ),
                         ),
                       ],
@@ -86,12 +126,27 @@ class SpendingLimitBar extends StatelessWidget {
                 ),
               ),
               const SizedBox(height: 10),
-              Text(
-                "KSh ${provider.currentDailySpent.toInt()} spent of KSh ${provider.dailySpendingLimit.toInt()} limit",
-                style: TextStyle(
-                  color: textSecondaryColor, // 👈 FIXED: Dynamically adjusts for clear readability
-                  fontSize: 12,
-                ),
+
+              // Subtitle Spending Counter
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Text(
+                    "${_formatCurrency(provider.currentDailySpent)} spent",
+                    style: TextStyle(
+                      color: textPrimaryColor,
+                      fontSize: 12,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                  Text(
+                    "Limit: ${_formatCurrency(provider.dailySpendingLimit)}",
+                    style: TextStyle(
+                      color: textSecondaryColor,
+                      fontSize: 12,
+                    ),
+                  ),
+                ],
               ),
             ],
           ),
